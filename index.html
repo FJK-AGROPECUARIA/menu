@@ -75,6 +75,12 @@ input[type=text]{width:100%;font:inherit;font-size:16px;color:var(--fg);backgrou
 .tecAcoes .tecOk{background:#1f8f4e;border-color:#1f8f4e;color:#fff;font-size:1.1rem}.tecAcoes .tecCan{color:#c62828;font-size:.95rem}
 [hidden]{display:none!important}
 </style>
+<style id="fjkMaiusc">/* tudo do app em LETRA MAIÚSCULA, com letras um pouco menores (proporção) */
+body,body *{text-transform:uppercase!important}::placeholder{text-transform:uppercase}
+html{font-size:14.5px}body{font-size:15px!important}
+.topoTxt .sub,.topo .sub{font-size:.68rem!important;letter-spacing:0!important}.fLbl{font-size:.6rem!important;letter-spacing:0!important;word-break:normal!important;overflow-wrap:normal!important}.gBtV,.gBtC{font-size:.72rem!important;padding-left:6px!important;padding-right:6px!important;white-space:normal!important}
+</style>
+<script>/* tudo que se digita fica em LETRA MAIÚSCULA */document.addEventListener('input',function(e){var t=e.target;if(!t||!(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&/^(text|search|)$/i.test(t.type||''))))return;var v=t.value,u=v.toLocaleUpperCase('pt-BR');if(v===u)return;var s=null,f=null;try{s=t.selectionStart;f=t.selectionEnd}catch(x){}t.value=u;try{if(s!=null)t.setSelectionRange(s,f)}catch(x){}},true);</script>
 </head>
 <body>
 <header class="topo">
@@ -93,7 +99,7 @@ input[type=text]{width:100%;font:inherit;font-size:16px;color:var(--fg);backgrou
 <script>
 const SEM=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];const d=new Date();
 document.getElementById('hoje').textContent=SEM[d.getDay()]+', '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
-const APP_VERSAO='8';
+const APP_VERSAO='9';
 /* link do Google Script "FJK - MENU" (/exec): aparelhos e acessos ficam na nuvem */
 const API='https://script.google.com/macros/s/AKfycbxRJfliSlOA0fprXDY4nF7SBQ0o-wAGxtxYoImIgwz-wQf5sNLhaRA1Vax2OKo7L9dnlg/exec';
 /* sistemas do menu (ordem dos quadros) */
