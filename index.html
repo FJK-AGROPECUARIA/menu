@@ -35,7 +35,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-
 .barra{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:9px 12px;border-radius:10px;border:0;background:#2f6b2c;color:#fff;font:inherit;font-size:.92rem;font-weight:700;line-height:1.2;text-align:left;cursor:pointer;margin-bottom:12px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
 .barra>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.barra>span:last-child{flex:none;white-space:nowrap}
 .semAcesso{background:#fff;border-left:6px solid #c62828;border-radius:12px;box-shadow:0 1px 5px rgba(0,0,0,.07);padding:16px;display:flex;flex-direction:column;gap:6px}
-.semAcesso b{font-size:1.05rem}.semAcesso span{color:var(--muted);font-size:.92rem}
+.semAcesso b{font-size:1.05rem}.btSolNovo{margin-top:6px;padding:12px;border:0;border-radius:10px;background:#1f8f4e;color:#fff;font-weight:800;font-size:.95rem}.semAcesso span{color:var(--muted);font-size:.92rem}
 .iniDisp{color:var(--muted);font-size:.78rem;text-align:center;margin-top:6px}
 #telaCfg{display:flex;flex-direction:column;gap:12px}#telaCfg[hidden]{display:none}
 .panel{background:#fff;border-left:6px solid var(--lima);border-radius:12px;box-shadow:0 1px 5px rgba(0,0,0,.07);padding:14px;display:flex;flex-direction:column;gap:10px}
@@ -106,7 +106,8 @@ html body button.gBtV,html body button.gBtC{font-size:10.5px!important;padding:4
 <script>
 const SEM=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];const d=new Date();
 document.getElementById('hoje').textContent=SEM[d.getDay()]+', '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
-const APP_VERSAO='10';
+const APP_VERSAO='11';
+document.addEventListener('click',e=>{if(e.target.closest('[data-sol]'))identificar('sol')}); /* v11: pedir o acesso de novo quando a solicitação não foi aceita */
 /* link do Google Script "FJK - MENU" (/exec): aparelhos e acessos ficam na nuvem */
 const API='https://script.google.com/macros/s/AKfycbxRJfliSlOA0fprXDY4nF7SBQ0o-wAGxtxYoImIgwz-wQf5sNLhaRA1Vax2OKo7L9dnlg/exec';
 /* sistemas do menu (ordem dos quadros) */
@@ -193,17 +194,17 @@ function tecladoNum(tit,senha,ok){let v='';
 /* ---------- identificação do aparelho (primeiro acesso, obrigatória) ---------- */
 function identificar(editar){if(document.querySelector('.fundo'))return;
   let nome=editar&&disp?disp.nome:'',tipo=editar&&disp?disp.tipo:'';
-  janela(`<h3>Identificação do aparelho</h3><p class="note">${editar?'Altere o nome do responsável ou o tipo do aparelho.':'Primeiro acesso neste aparelho. Informe o nome do responsável e o tipo do aparelho. Isso é perguntado somente uma vez; depois, o acesso aos sistemas precisa ser liberado nas Configurações.'}</p>
+  const sol=editar==='sol';janela(`<h3>${sol?'Solicitar acesso de novo':'Identificação do aparelho'}</h3><p class="note">${sol?'Confira o nome do responsável e o tipo do aparelho e envie. O aparelho volta a aparecer nas Configurações, aguardando liberação.':editar?'Altere o nome do responsável ou o tipo do aparelho.':'Primeiro acesso neste aparelho. Informe o nome do responsável e o tipo do aparelho. Isso é perguntado somente uma vez; depois, o acesso aos sistemas precisa ser liberado nas Configurações.'}</p>
     <div><span class="rot">Responsável</span><input type="text" id="iNome" autocomplete="off" value="${esc(nome)}" placeholder="Nome do responsável"></div>
     <div><span class="rot">Tipo do aparelho</span><div class="chips" id="iTipo">${['Celular','Tablet','Computador'].map(t=>`<button data-t="${t}" class="${t===tipo?'sel':''}">${t}</button>`).join('')}</div></div>
-    <div class="jBtns">${editar?'<button data-j="c">Cancelar</button>':''}<button class="verde" id="iOk">Salvar</button></div>`,(j,fechar)=>{
+    <div class="jBtns">${editar?'<button data-j="c">Cancelar</button>':''}<button class="verde" id="iOk">${sol?'📨 Enviar solicitação':'Salvar'}</button></div>`,(j,fechar)=>{
     j.querySelectorAll('#iTipo button').forEach(b=>b.onclick=()=>{tipo=b.dataset.t;j.querySelectorAll('#iTipo button').forEach(x=>x.classList.toggle('sel',x===b))});
     if(editar)j.querySelector('[data-j=c]').onclick=fechar;
     j.querySelector('#iOk').onclick=()=>{nome=j.querySelector('#iNome').value.trim();
       if(!nome){aviso('Atenção','Informe o nome do responsável.');return}if(!tipo){aviso('Atenção','Escolha o tipo do aparelho.');return}
       const novo=!disp;disp={id:disp?disp.id:uid(),nome,tipo};gravar('fjkMenuDisp',disp);
-      const a=Object.assign({},db.aparelhos[disp.id]||{},{id:disp.id,nome,tipo,ua:navigator.userAgent.slice(0,180),ultimo:agora()});if(novo||!a.primeiro)a.primeiro=agora();
-      salvarReg('aparelhos',a);fechar();render()}},!editar)}
+      const a=Object.assign({},db.aparelhos[disp.id]||{},{id:disp.id,nome,tipo,ua:navigator.userAgent.slice(0,180),ultimo:agora()});if(novo||!a.primeiro)a.primeiro=agora();if(sol){a.del=false;a.pedido=agora();a.primeiro=agora()}
+      salvarReg('aparelhos',a);fechar();render();if(sol){aviso('Solicitação enviada','Aguarde a liberação do acesso.');try{sincronizar()}catch(e){}}}},!editar)}
 function marcaAcesso(){if(!disp)return;const a=db.aparelhos[disp.id];if(a&&a.del)return;const u=a&&a.ultimo;
   if(!u||dh(u).slice(0,10)!==dh(agora()).slice(0,10))salvarReg('aparelhos',Object.assign({},a||{id:disp.id,nome:disp.nome,tipo:disp.tipo,primeiro:agora()},{ultimo:agora()}))}
 
@@ -219,7 +220,7 @@ function render(){
     s.innerHTML=`<b>🔄 Conferindo a liberação do acesso</b><span>No primeiro acesso é necessário estar conectado à internet. Assim que houver sinal, o menu é atualizado automaticamente.</span>`;return}
   const meus=meusSis();
   if(!meus.length){$('tiles').hidden=true;$('nota').hidden=true;s.hidden=false;
-    s.innerHTML=`<b>🔒 Aguardando liberação do acesso</b><span>Este aparelho (${esc(disp.nome)} · ${esc(disp.tipo)}) ainda não foi liberado. Solicite a liberação ao responsável pelas Configurações. Assim que for liberado, os sistemas aparecem aqui automaticamente.</span>`;return}
+    s.innerHTML=`<b>🔒 Aguardando liberação do acesso</b><span>Este aparelho (${esc(disp.nome)} · ${esc(disp.tipo)}) ainda não foi liberado. Solicite a liberação ao responsável pelas Configurações. Assim que for liberado, os sistemas aparecem aqui automaticamente.</span><button class="btSolNovo" data-sol="1">📨 Solicitar acesso de novo</button>`;return}
   s.hidden=true;$('tiles').hidden=false;$('nota').hidden=false;
   $('tiles').innerHTML=SIS.filter(x=>meus.includes(x.k)).map(x=>x.h?`<a href="${x.h}" style="--c:${x.c}"><span class="gIc">${x.ic}</span><span>${x.t}</span></a>`
     :`<a href="#" data-cfg="1" class="${x.full?'full':''}" style="--c:${x.c}"><span class="gIc">${x.ic}</span><span>${x.t}</span></a>`).join('')}
