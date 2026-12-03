@@ -73,6 +73,18 @@ input[type=text]{width:100%;font:inherit;font-size:16px;color:var(--fg);backgrou
 .teclado button.tecSec{background:#e6e9ec;font-size:1rem}
 .tecAcoes{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:5px;margin:6px auto 0;width:276px;max-width:100%}
 .tecAcoes .tecOk{background:#1f8f4e;border-color:#1f8f4e;color:#fff;font-size:1.1rem}.tecAcoes .tecCan{color:#c62828;font-size:.95rem}
+.filtros{display:flex;flex-direction:column;gap:5px}.fLin{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:6px}.fLbl{font-size:.68rem;font-weight:800;color:var(--muted);text-transform:uppercase}
+button.campo{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:34px!important;padding:4px 10px!important;font-weight:600;font-size:.85rem!important;text-align:left}
+.lstCx{position:fixed;z-index:60;background:#fff;border:2px solid #dde1e5;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:8px;max-width:calc(100vw - 16px);max-height:60vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.lstOps{display:flex;flex-direction:column;gap:2px}.lstOps button{display:flex;align-items:center;gap:8px;border:0;border-radius:8px;padding:7px 8px;text-align:left;font-size:.88rem;background:#fff}.lstOps button.sel{background:#eef5e6}
+.lstOps .ck{width:20px;height:20px;flex:none;border:2px solid #9aa4ab;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:900;color:#fff}.lstOps button.sel .ck{background:#1f8f4e;border-color:#1f8f4e}
+.lstBusca{min-height:38px!important;padding:6px 10px!important}.lstCx .mt button{padding:4px 8px!important;font-size:.7rem!important;min-height:0}
+button.amarelo{background:#f2b705;border-color:#f2b705;color:#11253d}
+.uEdBt{align-self:flex-start;width:auto;padding:6px 16px!important;font-size:.85rem!important}
+.tUsu{table-layout:auto}.tUsu th{font-size:.5rem!important;letter-spacing:0!important;line-height:1.15;padding:6px 1px;vertical-align:bottom;white-space:normal;cursor:pointer;border-bottom:3px solid #dde1e5}.tUsu th .sa{display:block;font-size:.55rem;color:#9aa4ab}.tUsu th.ord .sa{color:#2f6b2c}
+.tUsu td{padding:7px 1px}.tUsu td.uNome{padding-right:4px;font-size:.85rem}.tUsu td.uNome small{font-size:.62rem!important}.tUsu td.uNome{cursor:pointer}.tUsu td.uNome b{display:block}.tUsu tr.uPendL td{background:#f8c9c9}.tUsu td.uNome small.neg{color:#b71c1c;font-weight:700}
+.uOn{color:#1f8f4e;font-weight:800}.uOff{color:#c62828;font-weight:800}
+.uCk{width:28px;height:28px;border-radius:7px;border:2px solid #9aa4ab;background:#fff;font-weight:800;font-size:1rem;padding:0;line-height:1}.uCk.on{background:#1f8f4e;border-color:#1f8f4e;color:#fff}.uCk.off{color:#c62828;border-color:#e0a3a3}
 [hidden]{display:none!important}
 </style>
 <style id="fjkMaiusc">/* tudo do app em LETRA MAIÚSCULA, com letras um pouco menores (proporção) */
@@ -106,7 +118,7 @@ html body button.gBtV,html body button.gBtC{font-size:10.5px!important;padding:4
 <script>
 const SEM=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];const d=new Date();
 document.getElementById('hoje').textContent=SEM[d.getDay()]+', '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
-const APP_VERSAO='11';
+const APP_VERSAO='12';
 document.addEventListener('click',e=>{if(e.target.closest('[data-sol]'))identificar('sol')}); /* v11: pedir o acesso de novo quando a solicitação não foi aceita */
 /* link do Google Script "FJK - MENU" (/exec): aparelhos e acessos ficam na nuvem */
 const API='https://script.google.com/macros/s/AKfycbxRJfliSlOA0fprXDY4nF7SBQ0o-wAGxtxYoImIgwz-wQf5sNLhaRA1Vax2OKo7L9dnlg/exec';
@@ -229,20 +241,65 @@ $('tiles').addEventListener('click',e=>{const a=e.target.closest('[data-cfg]');i
 $('barra').onclick=()=>{naCfg=false;render()};
 
 /* ---------- Configurações: usuários (aparelhos) e sistemas liberados ---------- */
+/* v12: Usuários no padrão do app Funcionários: filtros (Nome, Tipo de aparelho, Situação), tabela com um quadrado por sistema e ✏️ Editar para marcar direto na tabela */
+const UF={noms:null,tipos:null,sits:null,ed:false,ord:{k:'nome',d:1}};
+const UF_SITS=[['lib','Liberado'],['pend','Aguardando liberação']];
+const ufSit=x=>(sisDe(x.id)||[]).length?'lib':'pend';
+const ufNomeOps=()=>vivos('aparelhos').slice().sort((x,y)=>String(x.nome||'').localeCompare(String(y.nome||''),'pt',{sensitivity:'base'})).map(x=>[x.id,(x.nome||'')+' · '+(x.tipo||'')]);
+const ufTipoOps=()=>[...new Set(vivos('aparelhos').map(x=>x.tipo||'Sem tipo'))].sort().map(t=>[t,t]);
+const ufTxt=(s,ops)=>!s?'Todos':s.size===1?esc((ops.find(o=>s.has(o[0]))||['',''])[1]):s.size+' marcados';
+/* lista de marcar vários, abrindo logo abaixo do campo (acima só se não couber); tocar de novo no campo fecha */
+function abrirLst(alvo,ops,sel,muda){const ja=document.querySelector('.lstCx');if(ja){const mesmo=ja._alvo===alvo;ja.remove();if(mesmo)return}
+  const cx=document.createElement('div');cx.className='lstCx';cx._alvo=alvo;let busca='';
+  const nrm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+  const pinta=()=>{cx.innerHTML=`${ops.length>1?'<div class="mt"><button class="mVerde" data-l="t">Marcar todos</button><button class="mVerm" data-l="n">Desmarcar todos</button></div>':''}${ops.length>6?`<input type="text" class="lstBusca" placeholder="Procurar" value="${esc(busca)}">`:''}
+    <div class="lstOps">${ops.filter(o=>!busca||nrm(o[1]).includes(nrm(busca))).map(o=>`<button data-l="o" data-v="${esc(o[0])}" class="${sel.has(o[0])?'sel':''}"><span class="ck">${sel.has(o[0])?'✓':''}</span>${esc(o[1])}</button>`).join('')}</div>`;
+    const i=cx.querySelector('.lstBusca');if(i){i.oninput=()=>{busca=i.value;const p=i.selectionStart;pinta();const j=cx.querySelector('.lstBusca');j.focus();try{j.setSelectionRange(p,p)}catch(e){}}}};pinta();
+  document.body.appendChild(cx);const r=alvo.getBoundingClientRect(),hc=cx.offsetHeight,emb=innerHeight-r.bottom;
+  cx.style.left=Math.max(8,Math.min(r.left,innerWidth-cx.offsetWidth-8))+'px';cx.style.minWidth=r.width+'px';
+  cx.style.top=(emb<hc+8&&r.top>hc+8?r.top-hc-2:r.bottom+2)+'px';
+  cx.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-l]');if(!b)return;const k=b.dataset.l;
+    if(k==='t')ops.forEach(o=>sel.add(o[0]));else if(k==='n')sel.clear();else{const v=b.dataset.v;sel.has(v)?sel.delete(v):sel.add(v)}pinta();muda(sel)});
+  setTimeout(()=>{const fora=e=>{if(cx.contains(e.target)||alvo.contains(e.target))return;cx.remove();document.removeEventListener('click',fora,true)};document.addEventListener('click',fora,true)},0)}
 function renderCfg(){
-  const pend=id=>!(sisDe(id)||[]).length;
-  const ap=vivos('aparelhos').sort((x,y)=>(pend(x.id)?0:1)-(pend(y.id)?0:1)||String(y.ultimo||'').localeCompare(String(x.ultimo||'')));
-  const nomeSis=k=>(SIS.find(s=>s.k===k)||{}).t||k;
-  $('telaCfg').innerHTML=`<section class="panel"><h2>👤 Usuários</h2><p class="note">Aparelho novo entra sem acesso a nada. Toque no usuário para liberar os sistemas que ele pode ver no menu.${alguemLiberado()?'':' <b>Enquanto nenhum aparelho for liberado, todos veem todos os sistemas; libere primeiro o seu aparelho, com Configurações.</b>'}</p>
-    ${ap.length?`<div class="tablebox"><table><thead><tr><th>Responsável</th><th class="c">Último acesso</th><th>Sistemas liberados</th></tr></thead><tbody>
-    ${ap.map(x=>{const ss=sisDe(x.id)||[];return `<tr data-ap="${esc(x.id)}" class="${pend(x.id)?'lnPend':''}"><td><b>${esc(x.nome)}</b><small>${esc(x.tipo||'')}${disp&&disp.id===x.id?' · este aparelho':''}</small></td><td class="c">${esc(dh(x.ultimo))}</td>
-      <td>${ss.length?ss.map(k=>`<span class="tag">${esc(nomeSis(k))}</span>`).join(' '):'<b class="neg">Aguardando liberação</b>'}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="note">Nenhum aparelho registrado.</p>'}
+  const todosAp=vivos('aparelhos'),o=UF.ord,ed=UF.ed;
+  const ap=todosAp.filter(x=>(!UF.noms||UF.noms.has(x.id))&&(!UF.tipos||UF.tipos.has(x.tipo||'Sem tipo'))&&(!UF.sits||UF.sits.has(ufSit(x))));
+  const nm=x=>String(x.nome||'').toLocaleLowerCase('pt-BR');
+  ap.sort((x,y)=>{if(o.k==='nome')return nm(x).localeCompare(nm(y),'pt-BR')*o.d||String(y.ultimo||'').localeCompare(String(x.ultimo||''));
+    if(o.k==='ult')return String(x.ultimo||'').localeCompare(String(y.ultimo||''))*o.d;
+    const a1=(sisDe(x.id)||[]).includes(o.k)?1:0,b1=(sisDe(y.id)||[]).includes(o.k)?1:0;return (a1-b1)*o.d||nm(x).localeCompare(nm(y),'pt-BR')});
+  const th=(k,t,ic,c)=>`<th class="${c||''}${o.k===k?' ord':''}" data-uo="${k}"><span class="sa">${o.k===k?(o.d>0?'▲':'▼'):'⇅'}</span>${ic?ic+'<br>':''}${t}</th>`;
+  const cel=(id,k,on)=>ed?`<td class="c"><button class="uCk ${on?'on':'off'}" data-ue="${k}" data-d="${esc(id)}">${on?'✓':'✕'}</button></td>`:`<td class="c">${on?'<span class="uOn">✓</span>':'<span class="uOff">✕</span>'}</td>`;
+  const curto={tratos:'Tratos',parcerias:'Parc.',funcionarios:'Func.',piscicultura:'Pisc.',abastecimentos:'Abast.',localizar:'Local.',config:'Config.'};
+  $('telaCfg').innerHTML=`<section class="panel"><h2>👤 Usuários</h2>
+    <div class="filtros"><div class="fLin"><span class="fLbl">Nome</span><button class="campo" data-uf="nome"><span>${ufTxt(UF.noms,ufNomeOps())}</span><span>▾</span></button></div>
+    <div class="fLin"><span class="fLbl">Tipo de aparelho</span><button class="campo" data-uf="tipo"><span>${ufTxt(UF.tipos,ufTipoOps())}</span><span>▾</span></button></div>
+    <div class="fLin"><span class="fLbl">Situação</span><button class="campo" data-uf="sit"><span>${ufTxt(UF.sits,UF_SITS)}</span><span>▾</span></button></div></div>
+    ${ed?'<button class="verde uEdBt" data-uf="ed">🔒 Concluir edição</button>':'<button class="amarelo uEdBt" data-uf="ed">✏️ Editar</button>'}
+    ${ap.length?`<div class="tablebox"><table class="tUsu"><thead><tr>${th('nome','Usuário')}${SIS.map(s=>th(s.k,curto[s.k]||s.t,s.ic,'c')).join('')}</tr></thead><tbody>
+    ${ap.map(x=>{const ss=sisDe(x.id)||[],pend=!ss.length;return `<tr class="${pend?'uPendL':''}"><td class="uNome" data-ap="${esc(x.id)}"><b>${esc(x.nome)}</b><small>${esc(x.tipo||'')}${disp&&disp.id===x.id?' · este':''}</small>${x.ultimo?`<small class="uUlt">${esc(dh(x.ultimo))}</small>`:''}${pend?'<small class="neg">Aguardando liberação</small>':''}</td>
+      ${SIS.map(s=>cel(x.id,s.k,ss.includes(s.k))).join('')}</tr>`}).join('')}</tbody></table></div>`:`<p class="note">${todosAp.length?'Nenhum aparelho com esses filtros.':'Nenhum aparelho registrado.'}</p>`}
+    <p class="note">${ed?'Toque nos quadrados para liberar (verde) ou tirar (vermelho) cada sistema. Toque no nome para abrir o cadastro completo.':'Aparelho novo entra sem acesso a nada (linha vermelha). Toque em ✏️ Editar para marcar os sistemas na tabela, ou no nome para abrir o cadastro completo.'}${alguemLiberado()?'':' <b>Enquanto nenhum aparelho for liberado, todos veem todos os sistemas; libere primeiro o seu aparelho, com Configurações.</b>'}</p>
     <button data-c="meu">✏️ Alterar a identificação deste aparelho</button></section>
     <section class="panel"><h2>🔑 Senha das Configurações</h2><p class="note">Senha pedida ao tocar em Configurações no menu.</p><button data-c="senha">Alterar a senha</button></section>`}
-$('telaCfg').addEventListener('click',e=>{const tr=e.target.closest('[data-ap]');if(tr){editarAparelho(tr.dataset.ap);return}
+/* regras para não deixar o sistema sem ninguém nas Configurações */
+function podeTirarCfg(id){return vivos('perms').some(p=>p.disp!==id&&(p.sis||[]).includes('config')&&db.aparelhos[p.disp]&&!db.aparelhos[p.disp].del)}
+$('telaCfg').addEventListener('click',e=>{
+  const f=e.target.closest('[data-uf]');if(f){const k=f.dataset.uf;if(k==='ed'){UF.ed=!UF.ed;renderCfg();return}
+    const ops=k==='nome'?ufNomeOps():k==='tipo'?ufTipoOps():UF_SITS,cur=k==='nome'?UF.noms:k==='tipo'?UF.tipos:UF.sits;
+    abrirLst(f,ops,new Set(cur||ops.map(o=>o[0])),s=>{const v=s.size===ops.length?null:new Set(s);if(k==='nome')UF.noms=v;else if(k==='tipo')UF.tipos=v;else UF.sits=v;
+      const y=scrollY;const lst=document.querySelector('.lstCx');renderCfg();scrollTo(0,y);if(lst){const nf=$('telaCfg').querySelector(`[data-uf="${k}"]`);if(nf)lst._alvo=nf}});return}
+  const oh=e.target.closest('[data-uo]');if(oh){const k=oh.dataset.uo;UF.ord={k,d:UF.ord.k===k?-UF.ord.d:(k==='nome'?1:-1)};renderCfg();return}
+  const ck=e.target.closest('[data-ue]');if(ck){const id=ck.dataset.d,k=ck.dataset.ue,ap=db.aparelhos[id];if(!ap)return;const sel=new Set(sisDe(id)||[]);
+    sel.has(k)?sel.delete(k):sel.add(k);
+    const outros=vivos('perms').filter(p=>p.disp!==id&&db.aparelhos[p.disp]&&!db.aparelhos[p.disp].del);
+    if((sel.size||outros.some(p=>(p.sis||[]).length))&&!sel.has('config')&&!outros.some(p=>(p.sis||[]).includes('config'))){aviso('Atenção','Pelo menos um aparelho precisa ter acesso às Configurações. Libere as Configurações para outro aparelho antes.');return}
+    salvarReg('perms',{id:'perm-'+id,disp:id,nomeDisp:ap.nome,sis:SIS.map(s=>s.k).filter(x=>sel.has(x))});if(disp&&disp.id===id&&!sel.has('config'))naCfg=false;const y=scrollY;render();scrollTo(0,y);return}
+  const tr=e.target.closest('[data-ap]');if(tr){editarAparelho(tr.dataset.ap);return}
   const b=e.target.closest('[data-c]');if(!b)return;
   if(b.dataset.c==='meu')identificar(true);
   if(b.dataset.c==='senha')tecladoNum('Nova senha (4 a 8 números)','',v=>{salvarReg('cfg',Object.assign({},(db.cfg||{}).cfg||{},{id:'cfg',senha:v}));aviso('Senha alterada','A nova senha das Configurações já está valendo.')})});
+
 function editarAparelho(id){const ap=db.aparelhos[id];if(!ap)return;let nome=ap.nome||'',tipo=ap.tipo||'';const sel=new Set(sisDe(id)||[]);
   janela(`<h3>Usuário</h3>
     <div class="g2"><div><span class="rot">Responsável</span><input type="text" id="eNome" autocomplete="off" value="${esc(nome)}"></div>
@@ -250,7 +307,7 @@ function editarAparelho(id){const ap=db.aparelhos[id];if(!ap)return;let nome=ap.
     <div class="quadro"><span class="rot">Sistemas liberados</span><div class="mt"><button class="mVerde" data-m="1">Marcar todos</button><button class="mVerm" data-m="0">Desmarcar todos</button></div>
     <div class="chips" id="eSis">${SIS.map(s=>`<button data-s="${s.k}">${s.ic} ${s.t}</button>`).join('')}</div></div>
     <p class="note">Primeiro acesso: ${esc(dh(ap.primeiro))} · Último acesso: ${esc(dh(ap.ultimo))}. Excluir serve para retirar aparelho repetido; se ele for usado novamente, a identificação é pedida outra vez.</p>
-    <div class="jBtns"><button class="vermelho" data-j="x">Excluir</button><button data-j="c">Cancelar</button><button class="verde" data-j="s">Salvar</button></div>`,(j,fechar)=>{
+    <div class="jBtns"><button class="vermelho" data-j="x">Excluir</button><button class="vermelho" data-j="c">Cancelar</button><button class="verde" data-j="s">Salvar</button></div>`,(j,fechar)=>{
     const pinta=()=>j.querySelectorAll('#eSis button').forEach(b=>{const on=sel.has(b.dataset.s);b.classList.toggle('sel',on);b.textContent=(on?'✓ ':'')+b.textContent.replace(/^✓ /,'')});pinta();
     j.querySelectorAll('#eSis button').forEach(b=>b.onclick=()=>{sel.has(b.dataset.s)?sel.delete(b.dataset.s):sel.add(b.dataset.s);pinta()});
     j.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{if(b.dataset.m==='1')SIS.forEach(s=>sel.add(s.k));else sel.clear();pinta()});
