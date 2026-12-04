@@ -118,7 +118,7 @@ html body button.gBtV,html body button.gBtC{font-size:10.5px!important;padding:4
 <script>
 const SEM=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];const d=new Date();
 document.getElementById('hoje').textContent=SEM[d.getDay()]+', '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
-const APP_VERSAO='14';
+const APP_VERSAO='15';
 document.addEventListener('click',e=>{if(e.target.closest('[data-sol]'))identificar('sol')}); /* v11: pedir o acesso de novo quando a solicitação não foi aceita */
 /* link do Google Script "FJK - MENU" (/exec): aparelhos e acessos ficam na nuvem */
 const API='https://script.google.com/macros/s/AKfycbxRJfliSlOA0fprXDY4nF7SBQ0o-wAGxtxYoImIgwz-wQf5sNLhaRA1Vax2OKo7L9dnlg/exec';
@@ -299,7 +299,8 @@ function renderCfg(){
       ${SIS.map(s=>cel(x.id,s.k,ss.includes(s.k))).join('')}</tr>`}).join('')}</tbody></table></div>`:`<p class="note">${todosAp.length?'Nenhum aparelho com esses filtros.':'Nenhum aparelho registrado.'}</p>`}
     <p class="note">${ed?'Toque nos quadrados para liberar (verde) ou tirar (vermelho) cada sistema. Toque no nome para abrir o cadastro completo.':'Aparelho novo entra sem acesso a nada (linha vermelha). Toque em ✏️ Editar para marcar os sistemas na tabela, ou no nome para abrir o cadastro completo.'}</p>
     <button data-c="meu">✏️ Alterar a identificação deste aparelho</button></section>
-    <section class="panel"><h2>🔑 Senha das Configurações</h2><p class="note">Senha pedida ao tocar em Configurações no menu.</p><button data-c="senha">Alterar a senha</button></section>`}
+    <section class="panel"><h2>🔑 Senha das Configurações</h2><p class="note">Senha pedida ao tocar em Configurações no menu.</p><button data-c="senha">Alterar a senha</button></section>
+    <section class="panel"><h2>☁️ Backup</h2><p class="note">Salva o cadastro de usuários, acessos e senhas e os códigos do sistema no Google Drive. O automático é feito todo dia de madrugada.</p><button data-c="backup" class="verde">☁️ Fazer backup agora</button></section>`}
 /* regras para não deixar o sistema sem ninguém nas Configurações */
 function podeTirarCfg(id){return vivos('perms').some(p=>p.disp!==id&&(p.sis||[]).includes('config')&&db.aparelhos[p.disp]&&!db.aparelhos[p.disp].del)}
 $('telaCfg').addEventListener('click',e=>{
@@ -316,6 +317,8 @@ $('telaCfg').addEventListener('click',e=>{
   const tr=e.target.closest('[data-ap]');if(tr){editarAparelho(tr.dataset.ap);return}
   const b=e.target.closest('[data-c]');if(!b)return;
   if(b.dataset.c==='meu')identificar(true);
+  if(b.dataset.c==='backup'){if(!navigator.onLine){aviso('Sem internet','Tente de novo quando tiver sinal.');return}b.disabled=true;b.textContent='Fazendo backup… (pode levar 1 minuto)';
+    fetch(API+'?acao=backup&t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>aviso(j&&j.ok?'Backup feito':'Backup com problema',j&&j.ok?'O backup foi salvo no Google Drive.':String(j&&j.erro||'Erro'))).catch(e=>aviso('Backup com problema','Não foi possível fazer o backup agora.')).finally(()=>{if(b.isConnected){b.disabled=false;b.textContent='☁️ Fazer backup agora'}});return}
   if(b.dataset.c==='senha')tecladoNum('Nova senha (4 a 8 números)','',v=>{salvarReg('cfg',Object.assign({},(db.cfg||{}).cfg||{},{id:'cfg',senha:v}));aviso('Senha alterada','A nova senha das Configurações já está valendo.')})});
 
 function editarAparelho(id){const ap=db.aparelhos[id];if(!ap)return;let nome=ap.nome||'',tipo=ap.tipo||'';const sel=new Set(sisDe(id)||[]);
