@@ -118,7 +118,7 @@ html body button.gBtV,html body button.gBtC{font-size:10.5px!important;padding:4
 <script>
 const SEM=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];const d=new Date();
 document.getElementById('hoje').textContent=SEM[d.getDay()]+', '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
-const APP_VERSAO='12';
+const APP_VERSAO='13';
 document.addEventListener('click',e=>{if(e.target.closest('[data-sol]'))identificar('sol')}); /* v11: pedir o acesso de novo quando a solicitação não foi aceita */
 /* link do Google Script "FJK - MENU" (/exec): aparelhos e acessos ficam na nuvem */
 const API='https://script.google.com/macros/s/AKfycbxRJfliSlOA0fprXDY4nF7SBQ0o-wAGxtxYoImIgwz-wQf5sNLhaRA1Vax2OKo7L9dnlg/exec';
@@ -151,9 +151,9 @@ const cfg=()=>Object.assign({senha:'0000'},(db.cfg||{}).cfg||{});
 function salvarReg(tab,r){r=Object.assign({},r,{alt:agora()});(db[tab]=db[tab]||{})[r.id]=r;gravar('fjkMenuDb',db);fila.push({tab,dados:r});gravar('fjkMenuFila',fila);enviar();return r}
 
 /* acesso: sistema novo (ninguém liberado ainda) mostra tudo; depois disso, aparelho sem liberação não vê nada */
-function sisDe(id){const p=db.perms['perm-'+id];return p&&!p.del?(p.sis||[]):null}
+function sisDe(id){const p=db.perms['perm-'+id],ap=db.aparelhos[id];if(ap&&ap.del)return null;return p&&!p.del?(p.sis||[]):null}
 const alguemLiberado=()=>vivos('perms').some(p=>(p.sis||[]).length);
-function meusSis(){if(!disp)return [];if(!alguemLiberado())return SIS.map(s=>s.k);return sisDe(disp.id)||[]}
+function meusSis(){if(!disp||!sincOk)return [];return sisDe(disp.id)||[]} // v13: só acessa o aparelho cadastrado e liberado em Usuários
 
 /* ---------- nuvem ---------- */
 let enviando=false;
@@ -225,6 +225,7 @@ let naCfg=false;
 function render(){
   $('barra').hidden=!naCfg;$('inicio').hidden=naCfg;$('telaCfg').hidden=!naCfg;
   $('iniDisp').textContent=disp?`Aparelho: ${disp.nome} · ${disp.tipo}`:'';
+  if(naCfg&&!meusSis().includes('config')){naCfg=false;$('barra').hidden=true;$('inicio').hidden=false;$('telaCfg').hidden=true} // v13: perdeu o acesso às Configurações: volta ao início
   if(naCfg){renderCfg();return}
   const s=$('semAcesso');
   if(!disp){$('tiles').hidden=true;$('nota').hidden=true;s.hidden=true;return}
@@ -279,7 +280,7 @@ function renderCfg(){
     ${ap.length?`<div class="tablebox"><table class="tUsu"><thead><tr>${th('nome','Usuário')}${SIS.map(s=>th(s.k,curto[s.k]||s.t,s.ic,'c')).join('')}</tr></thead><tbody>
     ${ap.map(x=>{const ss=sisDe(x.id)||[],pend=!ss.length;return `<tr class="${pend?'uPendL':''}"><td class="uNome" data-ap="${esc(x.id)}"><b>${esc(x.nome)}</b><small>${esc(x.tipo||'')}${disp&&disp.id===x.id?' · este':''}</small>${x.ultimo?`<small class="uUlt">${esc(dh(x.ultimo))}</small>`:''}${pend?'<small class="neg">Aguardando liberação</small>':''}</td>
       ${SIS.map(s=>cel(x.id,s.k,ss.includes(s.k))).join('')}</tr>`}).join('')}</tbody></table></div>`:`<p class="note">${todosAp.length?'Nenhum aparelho com esses filtros.':'Nenhum aparelho registrado.'}</p>`}
-    <p class="note">${ed?'Toque nos quadrados para liberar (verde) ou tirar (vermelho) cada sistema. Toque no nome para abrir o cadastro completo.':'Aparelho novo entra sem acesso a nada (linha vermelha). Toque em ✏️ Editar para marcar os sistemas na tabela, ou no nome para abrir o cadastro completo.'}${alguemLiberado()?'':' <b>Enquanto nenhum aparelho for liberado, todos veem todos os sistemas; libere primeiro o seu aparelho, com Configurações.</b>'}</p>
+    <p class="note">${ed?'Toque nos quadrados para liberar (verde) ou tirar (vermelho) cada sistema. Toque no nome para abrir o cadastro completo.':'Aparelho novo entra sem acesso a nada (linha vermelha). Toque em ✏️ Editar para marcar os sistemas na tabela, ou no nome para abrir o cadastro completo.'}</p>
     <button data-c="meu">✏️ Alterar a identificação deste aparelho</button></section>
     <section class="panel"><h2>🔑 Senha das Configurações</h2><p class="note">Senha pedida ao tocar em Configurações no menu.</p><button data-c="senha">Alterar a senha</button></section>`}
 /* regras para não deixar o sistema sem ninguém nas Configurações */
