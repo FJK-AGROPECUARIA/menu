@@ -118,7 +118,7 @@ html body button.gBtV,html body button.gBtC{font-size:10.5px!important;padding:4
 <script>
 const SEM=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];const d=new Date();
 document.getElementById('hoje').textContent=SEM[d.getDay()]+', '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
-const APP_VERSAO='13';
+const APP_VERSAO='14';
 document.addEventListener('click',e=>{if(e.target.closest('[data-sol]'))identificar('sol')}); /* v11: pedir o acesso de novo quando a solicitação não foi aceita */
 /* link do Google Script "FJK - MENU" (/exec): aparelhos e acessos ficam na nuvem */
 const API='https://script.google.com/macros/s/AKfycbxRJfliSlOA0fprXDY4nF7SBQ0o-wAGxtxYoImIgwz-wQf5sNLhaRA1Vax2OKo7L9dnlg/exec';
@@ -148,7 +148,20 @@ let fila=ler('fjkMenuFila',[]);                  // alterações ainda não envi
 let sincOk=ler('fjkMenuSinc',false);             // já conferiu a nuvem pelo menos uma vez
 const vivos=t=>Object.values(db[t]||{}).filter(r=>!r.del);
 const cfg=()=>Object.assign({senha:'0000'},(db.cfg||{}).cfg||{});
-function salvarReg(tab,r){r=Object.assign({},r,{alt:agora()});(db[tab]=db[tab]||{})[r.id]=r;gravar('fjkMenuDb',db);fila.push({tab,dados:r});gravar('fjkMenuFila',fila);enviar();return r}
+/* junta alterações campo a campo: cada campo guarda a hora em que foi alterado (altK); quando dois aparelhos mexem no mesmo registro ao mesmo tempo, vale o mais novo de cada campo e ninguém apaga o que o outro fez */
+const JN_NAOK=new Set(['id','alt','por','altK']);
+function jnChaves(r){const o={};if(!r)return o;Object.keys(r).forEach(k=>{if(!JN_NAOK.has(k))o[k]=JSON.stringify(r[k])});return o}
+const jnSt=(r,k)=>r?(r.altK?String(r.altK[k]||''):String(r.alt||'')):'';
+function jnCarimbar(old,r){const A=jnChaves(old),N=jnChaves(r),K=Object.assign({},old&&old.altK?old.altK:{});
+  if(old&&!old.altK)Object.keys(A).forEach(k=>K[k]=String(old.alt||''));
+  new Set([...Object.keys(A),...Object.keys(N)]).forEach(k=>{if(A[k]!==N[k])K[k]=String(r.alt)});r.altK=K;return r}
+function jnJuntar(a,b){const A=jnChaves(a),B=jnChaves(b),m=JSON.parse(JSON.stringify(b)),K={};let usouA=false;
+  new Set([...Object.keys(A),...Object.keys(B)]).forEach(k=>{const ta=jnSt(a,k),tb=jnSt(b,k);K[k]=ta>tb?ta:tb;
+    if(ta>tb&&A[k]!==B[k]){usouA=true;if(A[k]===undefined)delete m[k];else m[k]=JSON.parse(A[k])}});
+  m.altK=K;if(String(a.alt||'')>String(m.alt||''))m.alt=a.alt;
+  if(m.del&&Object.keys(K).some(k=>k!=='del'&&K[k]>(K.del||'')))m.del=false;
+  return {m,usouA}}
+function salvarReg(tab,r){r=Object.assign({},r,{alt:agora()});try{jnCarimbar((db[tab]||{})[r.id],r)}catch(e){}(db[tab]=db[tab]||{})[r.id]=r;gravar('fjkMenuDb',db);fila.push({tab,dados:r});gravar('fjkMenuFila',fila);enviar();return r}
 
 /* acesso: sistema novo (ninguém liberado ainda) mostra tudo; depois disso, aparelho sem liberação não vê nada */
 function sisDe(id){const p=db.perms['perm-'+id],ap=db.aparelhos[id];if(ap&&ap.del)return null;return p&&!p.del?(p.sis||[]):null}
@@ -168,7 +181,11 @@ async function sincronizar(){if(!navigator.onLine||!/^https:/.test(API))return;
     const novo={aparelhos:{},perms:{},cfg:{}};
     Object.keys(novo).forEach(t=>(r.dados[t]||[]).forEach(x=>{if(x&&x.id)novo[t][x.id]=x}));
     // o que este aparelho ainda não enviou continua valendo (vale sempre a alteração mais nova)
-    fila.forEach(o=>{const a=novo[o.tab][o.dados.id];if(!a||String(a.alt||'')<String(o.dados.alt||''))novo[o.tab][o.dados.id]=o.dados});
+    const reenv=[];Object.keys(novo).forEach(t=>Object.values(novo[t]).forEach(x=>{const a=(db[t]||{})[x.id];if(!a||JSON.stringify(a)===JSON.stringify(x))return;
+      const nova=String(x.alt||'')>=String(a.alt||''),J=nova?jnJuntar(a,x):jnJuntar(x,a);if(nova&&!J.usouA)return;novo[t][x.id]=J.m;
+      if(!fila.some(o=>o.tab===t&&o.dados.id===x.id))reenv.push([t,J.m])}));   // junta campo a campo e devolve à nuvem
+    fila.forEach(o=>{const a=novo[o.tab][o.dados.id];if(!a)novo[o.tab][o.dados.id]=o.dados;else novo[o.tab][o.dados.id]=String(a.alt||'')<=String(o.dados.alt||'')?jnJuntar(a,o.dados).m:jnJuntar(o.dados,a).m});
+    if(reenv.length){reenv.forEach(([t,r])=>{r.alt=agora();fila.push({tab:t,dados:r})});gravar('fjkMenuFila',fila);setTimeout(enviar,500)}
     db=novo;gravar('fjkMenuDb',db);sincOk=true;gravar('fjkMenuSinc',true);
     if(disp){const ap=db.aparelhos[disp.id];
       if(ap&&ap.del){disp=null;gravar('fjkMenuDisp',null)}
