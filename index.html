@@ -100,6 +100,7 @@ input[type=text],input:not([type]),input[type=search],textarea{font-size:16px!im
 html body button.gBtV,html body button.gBtC{font-size:10.5px!important;padding:4px 5px!important;letter-spacing:0!important}html body button.xlsAz{font-size:11px!important;letter-spacing:0!important;padding-left:4px!important;padding-right:4px!important}
 </style>
 <script>/* tudo que se digita fica em LETRA MAIÚSCULA */document.addEventListener('input',function(e){var t=e.target;if(!t||!(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&/^(text|search|)$/i.test(t.type||''))))return;var v=t.value,u=v.toLocaleUpperCase('pt-BR');if(v===u)return;var s=null,f=null;try{s=t.selectionStart;f=t.selectionEnd}catch(x){}t.value=u;try{if(s!=null)t.setSelectionRange(s,f)}catch(x){}},true);</script>
+<style>.icBs{vertical-align:middle;pointer-events:none}</style>
 </head>
 <body>
 <header class="topo">
@@ -118,7 +119,7 @@ html body button.gBtV,html body button.gBtC{font-size:10.5px!important;padding:4
 <script>
 const SEM=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];const d=new Date();
 document.getElementById('hoje').textContent=SEM[d.getDay()]+', '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
-const APP_VERSAO='15';
+const APP_VERSAO='16';
 document.addEventListener('click',e=>{if(e.target.closest('[data-sol]'))identificar('sol')}); /* v11: pedir o acesso de novo quando a solicitação não foi aceita */
 /* link do Google Script "FJK - MENU" (/exec): aparelhos e acessos ficam na nuvem */
 const API='https://script.google.com/macros/s/AKfycbxRJfliSlOA0fprXDY4nF7SBQ0o-wAGxtxYoImIgwz-wQf5sNLhaRA1Vax2OKo7L9dnlg/exec';
@@ -207,7 +208,7 @@ function aviso(tit,txt){janela(`<h3>${esc(tit)}</h3><p class="note">${txt}</p><d
 /* ---------- teclado numérico próprio (padrão Tratos); no computador, teclado do computador também funciona ---------- */
 function tecladoNum(tit,senha,ok){let v='';
   const fu=document.createElement('div');fu.className='senhaFundo';const t=document.createElement('div');t.className='teclado';
-  t.innerHTML=`<div class="tecTopo"><span>${esc(tit)}</span><b class="sVal"></b></div><div class="tecGrade">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-s="${n}">${n}</button>`).join('')}<button class="tecSec" data-s="l">Limpar</button><button data-s="0">0</button><button class="tecSec" data-s="x">⌫</button></div><div class="tecAcoes"><button class="tecCan" data-s="c">Cancelar</button><button class="tecSec" data-s="v">Voltar</button><button class="tecOk" data-s="ok">OK</button></div>`;
+  t.innerHTML=`<div class="tecTopo"><span>${esc(tit)}</span><b class="sVal"></b></div><div class="tecGrade">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-s="${n}">${n}</button>`).join('')}<button class="tecSec" data-s="l">Limpar</button><button data-s="0">0</button><button class="tecSec" data-s="x"><svg class="icBs" viewBox="0 0 24 24" width="1.3em" height="1.3em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M17 9l-6 6M11 9l6 6"/></svg></button></div><div class="tecAcoes"><button class="tecCan" data-s="c">Cancelar</button><button class="tecSec" data-s="v">Voltar</button><button class="tecOk" data-s="ok">OK</button></div>`;
   document.body.append(fu,t);document.body.classList.add('travado');
   const fim=r=>{fu.remove();t.remove();document.removeEventListener('keydown',kd);if(!document.querySelector('.fundo'))document.body.classList.remove('travado');if(r!=null)ok(r)};
   const mostrar=()=>t.querySelector('.sVal').textContent=senha?(v?'●'.repeat(v.length):'—'):(v||'—');mostrar();
