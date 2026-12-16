@@ -119,7 +119,7 @@ html body button.gBtV,html body button.gBtC{font-size:10.5px!important;padding:4
 <script>
 const SEM=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];const d=new Date();
 document.getElementById('hoje').textContent=SEM[d.getDay()]+', '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
-const APP_VERSAO='16';
+const APP_VERSAO='17';
 document.addEventListener('click',e=>{if(e.target.closest('[data-sol]'))identificar('sol')}); /* v11: pedir o acesso de novo quando a solicitação não foi aceita */
 /* link do Google Script "FJK - MENU" (/exec): aparelhos e acessos ficam na nuvem */
 const API='https://script.google.com/macros/s/AKfycbxRJfliSlOA0fprXDY4nF7SBQ0o-wAGxtxYoImIgwz-wQf5sNLhaRA1Vax2OKo7L9dnlg/exec';
@@ -296,7 +296,7 @@ function renderCfg(){
     <div class="fLin"><span class="fLbl">Situação</span><button class="campo" data-uf="sit"><span>${ufTxt(UF.sits,UF_SITS)}</span><span>▾</span></button></div></div>
     ${ed?'<button class="verde uEdBt" data-uf="ed">🔒 Concluir edição</button>':'<button class="amarelo uEdBt" data-uf="ed">✏️ Editar</button>'}
     ${ap.length?`<div class="tablebox"><table class="tUsu"><thead><tr>${th('nome','Usuário')}${SIS.map(s=>th(s.k,curto[s.k]||s.t,s.ic,'c')).join('')}</tr></thead><tbody>
-    ${ap.map(x=>{const ss=sisDe(x.id)||[],pend=!ss.length;return `<tr class="${pend?'uPendL':''}"><td class="uNome" data-ap="${esc(x.id)}"><b>${esc(x.nome)}</b><small>${esc(x.tipo||'')}${disp&&disp.id===x.id?' · este':''}</small>${x.ultimo?`<small class="uUlt">${esc(dh(x.ultimo))}</small>`:''}${pend?'<small class="neg">Aguardando liberação</small>':''}</td>
+    ${ap.map(x=>{const ss=sisDe(x.id)||[],pend=!ss.length;return `<tr class="${pend?'uPendL':''}"><td class="uNome" data-ap="${esc(x.id)}"><b><span class="fjkOn" data-on="${esc(x.id)}"></span>${esc(x.nome)}</b><small>${esc(x.tipo||'')}${disp&&disp.id===x.id?' · este':''}</small>${x.ultimo?`<small class="uUlt">${esc(dh(x.ultimo))}</small>`:''}${pend?'<small class="neg">Aguardando liberação</small>':''}</td>
       ${SIS.map(s=>cel(x.id,s.k,ss.includes(s.k))).join('')}</tr>`}).join('')}</tbody></table></div>`:`<p class="note">${todosAp.length?'Nenhum aparelho com esses filtros.':'Nenhum aparelho registrado.'}</p>`}
     <p class="note">${ed?'Toque nos quadrados para liberar (verde) ou tirar (vermelho) cada sistema. Toque no nome para abrir o cadastro completo.':'Aparelho novo entra sem acesso a nada (linha vermelha). Toque em ✏️ Editar para marcar os sistemas na tabela, ou no nome para abrir o cadastro completo.'}</p>
     <button data-c="meu">✏️ Alterar a identificação deste aparelho</button></section>
@@ -369,5 +369,25 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{const ver=()=>{if(navigator.onLine)reg.update().catch(()=>{})};
     setInterval(ver,10*60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ver()});window.addEventListener('online',ver)}).catch(()=>{})}
 </script>
+<script>/* bolinha online/offline (padrão FJK em todos os sistemas): avisa a nuvem quando a pessoa está mexendo no app (toque, tecla, rolagem),
+   no máximo 1 vez por minuto; app só aberto não conta. Online = mexeu nos últimos 3 minutos. Na lista de usuários, cada <span class="fjkOn" data-on="ID" data-sis="SIS"> vira a bolinha. */
+window.FJKON=window.FJKON||(function(){const U='https://jmdjoofjetjcwhpfgyiv.supabase.co/rest/v1/rpc/',K='sb_publishable_KuP1vwLUWIAqNDpDdgatxQ_fSkBxhZ1',H={'Content-Type':'application/json',apikey:K,Authorization:'Bearer '+K};
+  let cfg=null,ult=0,lista=null,listaT=0,busca=null;const MIN=3;
+  const ping=()=>{try{if(!cfg||document.hidden||navigator.onLine===false)return;const id=cfg.id();if(!id)return;const t=Date.now();if(t-ult<60000)return;ult=t;const d=(cfg.dados&&cfg.dados())||{};
+    fetch(U+'presenca_ping',{method:'POST',headers:H,keepalive:true,body:JSON.stringify({p_sis:cfg.sis,p_ap:String(id),p_nome:d.nome||null,p_tipo:d.tipo||null})}).catch(()=>{})}catch(e){}};
+  ['pointerdown','keydown','wheel','touchstart'].forEach(e=>document.addEventListener(e,ping,{passive:true,capture:true}));
+  const listar=()=>{if(lista&&Date.now()-listaT<25000)return Promise.resolve(lista);if(busca)return busca;
+    busca=fetch(U+'presenca_listar',{method:'POST',headers:H,body:'{}'}).then(r=>r.json()).then(j=>{if(Array.isArray(j)){lista=j;listaT=Date.now()}busca=null;return lista||[]}).catch(()=>{busca=null;return lista||[]});return busca};
+  const NOMES={menu:'Gestão FJK',sistema:'Sistema FJK',tratos:'Tratos',funcionarios:'Funcionários',parcerias:'Parcerias',abastecimentos:'Abastecimentos',localizar:'Localizar'};
+  const quando=ms=>{const m=Math.round(ms/60000);return m<1?'agora':m<60?'há '+m+' min':m<1440?'há '+Math.floor(m/60)+' h':'há '+Math.floor(m/1440)+' dia(s)'};
+  const bola=(id,sis)=>{const L=(lista||[]).filter(x=>x.aparelho===String(id)&&(!sis||x.sistema===sis));let on=false,t='Offline · nunca usou';
+    if(L.length){const ag=new Date(L[0].agora).getTime(),u=L.reduce((a,b)=>a.ultimo>b.ultimo?a:b),dt=ag-new Date(u.ultimo).getTime(),ons=L.filter(x=>ag-new Date(x.ultimo).getTime()<MIN*60000);
+      on=ons.length>0;t=on?'Online agora'+(sis?'':' · '+ons.map(x=>NOMES[x.sistema]||x.sistema).join(', ')):'Offline · último uso '+quando(dt)+(sis?'':' ('+(NOMES[u.sistema]||u.sistema)+')')}
+    const c=on?'#2e7d32':'#c62828',a=on?'#a5d6a7':'#ef9a9a';
+    return `<i title="${t}" style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${c};box-shadow:0 0 0 2px #fff,0 0 0 3px ${a};vertical-align:middle;margin-right:6px"></i>`};
+  setInterval(()=>{const ss=document.querySelectorAll('.fjkOn[data-on]');if(!ss.length||document.hidden)return;listar().then(()=>ss.forEach(s=>{const h=bola(s.dataset.on,s.dataset.sis||'');if(s.innerHTML!==h)s.innerHTML=h}))},2500);
+  return {iniciar(c){cfg=c},listar,bola}})();
+
+FJKON.iniciar({sis:'menu',id:()=>typeof disp!=='undefined'&&disp?disp.id:null,dados:()=>typeof disp!=='undefined'&&disp?{nome:disp.nome,tipo:disp.tipo}:{}});</script>
 </body>
 </html>
