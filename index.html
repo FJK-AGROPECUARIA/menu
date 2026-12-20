@@ -119,19 +119,19 @@ html body button.gBtV,html body button.gBtC{font-size:10.5px!important;padding:4
 <script>
 const SEM=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];const d=new Date();
 document.getElementById('hoje').textContent=SEM[d.getDay()]+', '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
-const APP_VERSAO='17';
+const APP_VERSAO='18';
 document.addEventListener('click',e=>{if(e.target.closest('[data-sol]'))identificar('sol')}); /* v11: pedir o acesso de novo quando a solicitação não foi aceita */
 /* link do Google Script "FJK - MENU" (/exec): aparelhos e acessos ficam na nuvem */
 const API='https://script.google.com/macros/s/AKfycbxRJfliSlOA0fprXDY4nF7SBQ0o-wAGxtxYoImIgwz-wQf5sNLhaRA1Vax2OKo7L9dnlg/exec';
 /* sistemas do menu (ordem dos quadros) */
 const SIS=[
-  {k:'tratos',t:'Tratos',ic:'🚜',c:'#2f6b2c',h:'/confinamento/?menu=1'},
-  {k:'parcerias',t:'Parcerias',ic:'🐂',c:'#6d4321',h:'/arrendamentos/?menu=1'},
-  {k:'funcionarios',t:'Funcionários',ic:'👷',c:'#4b555d',h:'/ponto/?menu=1'},
-  {k:'piscicultura',t:'Piscicultura',ic:'🐟',c:'#2a5aa8',h:'/piscicultura/?menu=1'},
-  {k:'abastecimentos',t:'Abastecimentos',ic:'⛽',c:'#19698a',h:'/abastecimentos/?menu=1'},
-  {k:'localizar',t:'Localizar Animais',ic:'📍',c:'#5f6b73',h:'/localizador/?menu=1'},
-  {k:'config',t:'Configurações',ic:'⚙️',c:'#11253d',full:true}
+  {k:'tratos',t:'Tratos',ic:'🚜',c:'#3f8a3b',h:'/confinamento/?menu=1'},
+  {k:'parcerias',t:'Parcerias',ic:'🐂',c:'#8a5a33',h:'/arrendamentos/?menu=1'},
+  {k:'funcionarios',t:'Funcionários',ic:'👷',c:'#66727b',h:'/ponto/?menu=1'},
+  {k:'piscicultura',t:'Piscicultura',ic:'🐟',c:'#3d72c4',h:'/piscicultura/?menu=1'},
+  {k:'abastecimentos',t:'Abastecimentos',ic:'⛽',c:'#2785aa',h:'/abastecimentos/?menu=1'},
+  {k:'localizar',t:'Localizar Animais',ic:'📍',c:'#7d8a92',h:'/localizador/?menu=1'},
+  {k:'config',t:'Configurações',ic:'⚙️',c:'#24436b',full:true}
 ];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
